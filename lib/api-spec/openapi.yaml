@@ -1,22 +1,26 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Mumbai Parking Management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: parking
+    description: Parking spot operations
+  - name: bookings
+    description: Booking operations
+  - name: auth
+    description: Auth operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +28,144 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /parking-spots:
+    get:
+      operationId: listParkingSpots
+      tags: [parking]
+      summary: List all parking spots with availability
+      responses:
+        "200":
+          description: List of parking spots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParkingSpot"
+
+  /parking-spots/{id}:
+    get:
+      operationId: getParkingSpot
+      tags: [parking]
+      summary: Get a parking spot by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Parking spot details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParkingSpot"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /parking-spots/summary:
+    get:
+      operationId: getParkingSummary
+      tags: [parking]
+      summary: Get summary stats for all parking
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParkingSummary"
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List bookings for the current user
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "400":
+          description: Validation error or no slots
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get a booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bookings/recent:
+    get:
+      operationId: getRecentBookings
+      tags: [bookings]
+      summary: Get recent bookings activity
+      responses:
+        "200":
+          description: Recent bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +176,150 @@ components:
       required:
         - status
 
+    ParkingSpot:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        address:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        totalSlots:
+          type: integer
+        availableSlots:
+          type: integer
+        pricePerHour:
+          type: number
+        openTime:
+          type: string
+        closeTime:
+          type: string
+        amenities:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - address
+        - lat
+        - lng
+        - totalSlots
+        - availableSlots
+        - pricePerHour
+        - openTime
+        - closeTime
+        - amenities
+        - createdAt
+
+    ParkingSummary:
+      type: object
+      properties:
+        totalSpots:
+          type: integer
+        availableSpots:
+          type: integer
+        totalSlots:
+          type: integer
+        availableSlots:
+          type: integer
+        averagePrice:
+          type: number
+        totalBookingsToday:
+          type: integer
+      required:
+        - totalSpots
+        - availableSpots
+        - totalSlots
+        - availableSlots
+        - averagePrice
+        - totalBookingsToday
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        parkingSpotId:
+          type: integer
+        parkingSpotName:
+          type: string
+        parkingSpotAddress:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        totalHours:
+          type: number
+        totalAmount:
+          type: number
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled, completed]
+        vehicleNumber:
+          type: string
+        paymentMethod:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - parkingSpotId
+        - parkingSpotName
+        - parkingSpotAddress
+        - userId
+        - userName
+        - startTime
+        - endTime
+        - totalHours
+        - totalAmount
+        - status
+        - vehicleNumber
+        - paymentMethod
+        - createdAt
+
+    CreateBookingBody:
+      type: object
+      properties:
+        parkingSpotId:
+          type: integer
+        userId:
+          type: string
+        userName:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+        vehicleNumber:
+          type: string
+        paymentMethod:
+          type: string
+      required:
+        - parkingSpotId
+        - userId
+        - userName
+        - startTime
+        - endTime
+        - vehicleNumber
+        - paymentMethod
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
